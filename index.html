@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Counter">
+<meta name="theme-color" content="#111318">
+<title>Counter</title>
+<style>
+  :root {
+    --bg: #f4f2ee;
+    --fg: #1b1d22;
+    --muted: #7a7d85;
+    --card: #ffffff;
+    --accent: #2f6fed;
+    --accent-press: #2559c4;
+    --line: #e2dfd8;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111318;
+      --fg: #f2f2f4;
+      --muted: #8b8f99;
+      --card: #1c1f26;
+      --accent: #4c86ff;
+      --accent-press: #3a6fe0;
+      --line: #2a2e37;
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    overscroll-behavior: none;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px 0;
+  }
+  header h1 { font-size: 17px; font-weight: 600; margin: 0; letter-spacing: 0.02em; }
+  .reset {
+    background: none;
+    border: 1px solid var(--line);
+    color: var(--muted);
+    font: inherit;
+    font-size: 15px;
+    padding: 8px 16px;
+    border-radius: 999px;
+  }
+  .reset.armed { color: #fff; background: #d64545; border-color: #d64545; }
+  #tap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  #count {
+    font-size: min(38vw, 220px);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    transition: transform 80ms ease-out;
+  }
+  #count.bump { transform: scale(1.06); }
+  .hint { color: var(--muted); font-size: 15px; margin-top: 16px; }
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 12px;
+    padding: 0 20px 20px;
+  }
+  .controls button {
+    height: 88px;
+    border-radius: 22px;
+    border: 0;
+    font: inherit;
+    font-size: 40px;
+    font-weight: 600;
+  }
+  #minus { background: var(--card); color: var(--fg); border: 1px solid var(--line); }
+  #plus { background: var(--accent); color: #fff; }
+  #plus:active { background: var(--accent-press); }
+  #minus:active { opacity: 0.7; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Counter</h1>
+    <button class="reset" id="reset" type="button">Reset</button>
+  </header>
+
+  <button id="tap" type="button" aria-label="Add one">
+    <div id="count" aria-live="polite">0</div>
+    <div class="hint">Tap anywhere here to add 1</div>
+  </button>
+
+  <div class="controls">
+    <button id="minus" type="button" aria-label="Subtract one">−</button>
+    <button id="plus" type="button" aria-label="Add one">+</button>
+  </div>
+
+<script>
+  const KEY = "simple-counter-value";
+  const countEl = document.getElementById("count");
+  const resetBtn = document.getElementById("reset");
+  let count = 0;
+  let resetTimer = null;
+
+  try { count = parseInt(localStorage.getItem(KEY), 10) || 0; } catch (e) {}
+
+  function save() {
+    try { localStorage.setItem(KEY, String(count)); } catch (e) {}
+  }
+
+  function render() {
+    countEl.textContent = count;
+    countEl.classList.add("bump");
+    setTimeout(() => countEl.classList.remove("bump"), 80);
+  }
+
+  function buzz(ms) {
+    if (navigator.vibrate) navigator.vibrate(ms);
+  }
+
+  function change(delta) {
+    count = Math.max(0, count + delta);
+    save();
+    render();
+    buzz(delta > 0 ? 10 : 20);
+  }
+
+  document.getElementById("tap").addEventListener("click", () => change(1));
+  document.getElementById("plus").addEventListener("click", () => change(1));
+  document.getElementById("minus").addEventListener("click", () => change(-1));
+
+  // Two-tap reset: first tap arms it, second tap within 3 seconds confirms.
+  resetBtn.addEventListener("click", () => {
+    if (resetBtn.classList.contains("armed")) {
+      clearTimeout(resetTimer);
+      resetBtn.classList.remove("armed");
+      resetBtn.textContent = "Reset";
+      count = 0;
+      save();
+      render();
+      buzz(40);
+    } else {
+      resetBtn.classList.add("armed");
+      resetBtn.textContent = "Tap to confirm";
+      resetTimer = setTimeout(() => {
+        resetBtn.classList.remove("armed");
+        resetBtn.textContent = "Reset";
+      }, 3000);
+    }
+  });
+
+  countEl.textContent = count;
+</script>
+</body>
+</html>
